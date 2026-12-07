@@ -380,8 +380,71 @@ body.dock main{padding-right:calc(var(--dockW,18rem) + 1rem)}
 .dgrip{display:none; position:absolute; left:-5px; top:0; bottom:0; width:10px; cursor:ew-resize; touch-action:none; z-index:1}
 .dgrip::after{content:""; position:absolute; left:4px; top:0; bottom:0; width:2px; background:var(--accent); opacity:0; transition:opacity .15s}
 .dgrip:hover::after,.dgrip.on::after{opacity:.5}
-body.dock .dgrip{display:block}
+body.dock #dgrip{display:block}
 body.dragging{user-select:none; -webkit-user-select:none; cursor:ew-resize}
+
+/* thư viện gắn cố định bên trái (màn hình rộng) */
+body.ldock #lib{transform:none; top:var(--barH,3.2rem); width:var(--libW,18rem); z-index:4; padding-top:.8rem;
+  background:var(--panel-a); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:none}
+body.ldock.barHide #lib{top:0}
+body.ldock main{padding-left:calc(var(--libW,18rem) + 1rem)}
+body.ldock .lgrip{display:block}
+.lgrip{left:auto; right:-5px}
+body.ldock #st{left:calc(var(--libW,18rem) + .8rem)}
+/* khóa kích thước: trang giữ đúng độ rộng; không đủ chỗ thì cột bên phủ lên mép trang thay vì bóp trang */
+body.wlock .sheet{width:min(var(--w,768px),calc(100vw - 2rem))}
+body.wlock .grip{display:none}
+body.dockover main{padding-left:1rem; padding-right:1rem}
+body.dockover.dock #toc,body.dockover.ldock #lib{box-shadow:var(--shadow)}
+#vp .lockrow{display:block; margin:.7rem 0 0; line-height:1.4}
+#vp .lockrow small{display:block; margin-left:1.4rem; font-size:.74rem; opacity:.85}
+
+/* danh sách */
+.lchips{display:flex; flex-wrap:wrap; gap:.3rem; margin:0 0 .6rem}
+.lchip{display:inline-flex; align-items:center; gap:.35rem; padding:.25rem .6rem; border-radius:999px; font-size:.8rem; border:1px solid var(--line); background:transparent; color:var(--ink)}
+.lchip .dot{width:.55rem; height:.55rem; border-radius:50%; background:var(--lc,var(--muted)); flex:none}
+.lchip .n{color:var(--muted); font-size:.72rem}
+.lchip[aria-selected="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.lchip[aria-selected="true"] .n{color:inherit; opacity:.75}
+.lchip.add{border-style:dashed; color:var(--muted)}
+.lchip.dropok{outline:2px dashed var(--accent); outline-offset:2px; background:var(--hover)}
+.lhead{border:1px solid var(--line); border-left:4px solid var(--lc,var(--accent)); border-radius:10px; padding:.55rem .65rem .2rem; margin-bottom:.6rem}
+.lhead[hidden]{display:none}
+.lhrow{display:flex; align-items:center; gap:.5rem}
+.lhrow b{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lhprog{font-size:.75rem; color:var(--muted); white-space:nowrap}
+.lhmore{padding:.1rem .5rem; border-color:transparent; font-weight:700}
+.lbar{height:4px; border-radius:4px; background:var(--hover); margin:.45rem 0 .55rem; overflow:hidden}
+.lbar i{display:block; height:100%; width:0; background:var(--lc,var(--accent)); transition:width .3s var(--ease)}
+#list li[draggable="true"] .it{cursor:grab}
+#list li.dragging{opacity:.45}
+#list li.dropbefore{box-shadow:0 -3px 0 var(--accent)}
+#list li.dropafter{box-shadow:0 3px 0 var(--accent)}
+#list .lst{display:flex; gap:.25rem; flex-wrap:wrap; margin-top:.3rem}
+#list .lst i{font-style:normal; font-size:.68rem; padding:.05rem .4rem; border-radius:999px; background:var(--hover); color:var(--muted); border-left:3px solid var(--lc,var(--muted))}
+#list .done .t::after{content:" ✓"; color:#1a7f37}
+#list .lsb{padding:.3rem .5rem}
+.lmenu{position:fixed; z-index:45; min-width:14rem; max-width:min(20rem,calc(100vw - 1rem)); max-height:min(60vh,26rem); overflow-y:auto; padding:.4rem;
+  background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); font:.88rem system-ui,-apple-system,"Segoe UI",sans-serif; animation:pop .15s var(--ease)}
+.lmenu[hidden]{display:none}
+.lmenu h4{margin:.2rem .4rem .4rem; font-size:.75rem; color:var(--muted); font-weight:600}
+.lmenu label{display:flex; align-items:center; gap:.5rem; padding:.35rem .45rem; border-radius:8px; cursor:pointer}
+.lmenu label:hover{background:var(--hover)}
+.lmenu .dot{width:.6rem; height:.6rem; border-radius:50%; background:var(--lc); flex:none}
+.lmenu button{display:block; width:100%; text-align:left; border-color:transparent; padding:.4rem .5rem; margin-top:.15rem}
+.lmenu button:hover{background:var(--hover)}
+.lmenu .sep{height:1px; background:var(--line); margin:.35rem 0}
+.lmenu .cols{display:flex; gap:.35rem; padding:.3rem .45rem}
+.lmenu .cols button{width:1.4rem; height:1.4rem; padding:0; border-radius:50%; background:var(--lc); margin:0}
+.lmenu .cols button[aria-pressed="true"]{outline:2px solid var(--ink); outline-offset:2px}
+.lmenu .rm{color:var(--danger)}
+.homelists{display:grid; grid-template-columns:repeat(auto-fill,minmax(12rem,1fr)); gap:.6rem; margin:1.6rem 0 0; text-align:left}
+.homelists[hidden]{display:none}
+.hl{border:1px solid var(--line); border-top:4px solid var(--lc,var(--accent)); border-radius:10px; padding:.65rem .75rem; background:var(--panel); cursor:pointer; transition:transform .12s, box-shadow .15s}
+.hl:hover{transform:translateY(-2px); box-shadow:var(--shadow)}
+.hl b{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.hl small{display:block; color:var(--muted); font-size:.75rem; margin-top:.15rem}
+.hl .lbar{margin:.5rem 0 0}
 
 /* thanh trạng thái kiểu PDF */
 #st{position:fixed; left:.8rem; bottom:calc(env(safe-area-inset-bottom,0px) + .8rem); z-index:8; max-width:min(26rem,calc(100vw - 1.6rem));
@@ -523,7 +586,8 @@ body.tts-on #st{display:none}
 @media print{
   .bar,.side,#prog,#sky,#scrim,#tb,.grip,#wbadge,#toast,#sn,#tts,.cbh,#zenX,#help,#st,.hlink,.hfold,#goto,#lb,#urlDlg,#vgDlg{display:none!important}
   #doc .fh{display:revert!important} #doc .folded::after{content:none}
-  body.dock main{padding-right:1rem}
+  body.dock main,body.ldock main{padding-left:1rem; padding-right:1rem}
+  .lmenu{display:none!important}
   body{background:#fff; color:#000} .sheet{border:0; background:none; width:100%}
   .a.hn.last::after{content:" [" attr(title) "]"; font-size:.8em; color:#555; vertical-align:baseline; line-height:inherit; font-style:italic}
 }
@@ -536,6 +600,7 @@ body.tts-on #st{display:none}
   <button id="libBtn" class="tbtn" aria-expanded="false" title="Thư viện" aria-label="Thư viện"><svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="lb">Thư viện</span></button>
   <span class="name" id="name">Chưa mở tệp nào</span>
   <button id="findBtn" class="tbtn" title="Tìm trong tài liệu (Ctrl+F hoặc /)" aria-label="Tìm" hidden><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="lb">Tìm</span></button>
+  <button id="saveBtn" class="tbtn" title="Lưu vào danh sách (phím B)" aria-label="Lưu vào danh sách" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg><span class="lb">Lưu</span></button>
   <button id="tocBtn" class="tbtn" aria-expanded="false" title="Mục lục và chú thích (phím T)" aria-label="Mục lục" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="lb">Mục lục</span></button>
   <button id="ttsBtn" class="tbtn" aria-pressed="false" title="Đọc thành tiếng từ đoạn đang xem" aria-label="Đọc thành tiếng" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span class="lb">Đọc</span></button>
   <button id="view" class="tbtn" aria-pressed="false" title="Xem mã nguồn" aria-label="Xem mã nguồn" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg><span class="lb">Mã nguồn</span></button>
@@ -575,6 +640,7 @@ body.tts-on #st{display:none}
       <div class="row"><button id="bgUp">Tải ảnh lên</button><button id="bgRm" disabled>Xóa ảnh</button></div>
       <input id="bgfile" type="file" accept="image/*" hidden>
     </div>
+    <label class="chk lockrow"><input type="checkbox" id="wLock"> Khóa kích thước trang <small>(không kéo mép được, mở cột bên không làm trang co lại)</small></label>
     <button class="rs" id="zenBtn">Chế độ tập trung (phím F)</button>
     <button class="rs" id="rs">Đặt lại cỡ trang, cỡ chữ, phông chữ</button>
   </div>
@@ -609,6 +675,7 @@ body.tts-on #st{display:none}
     <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Tới mục sau / mục trước</td></tr>
     <tr><td><kbd>G</kbd></td><td>Đi tới mục (gõ tên để lọc)</td></tr>
     <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Chuyển sang tab tài liệu trước / sau</td></tr>
+    <tr><td><kbd>B</kbd></td><td>Lưu tài liệu đang đọc vào danh sách</td></tr>
     <tr><td><kbd>T</kbd></td><td>Bật / tắt mục lục</td></tr>
     <tr><td><kbd>A</kbd></td><td>Danh sách chú thích</td></tr>
     <tr><td><kbd>F</kbd></td><td>Bật / tắt chế độ tập trung</td></tr>
@@ -622,8 +689,15 @@ body.tts-on #st{display:none}
 <div id="scrim"></div>
 
 <aside id="lib" class="side" aria-label="Thư viện tệp">
+  <div class="dgrip lgrip" id="lgrip" title="Kéo để đổi độ rộng, bấm đúp để đặt lại" aria-hidden="true"></div>
   <h2>Thư viện</h2>
-  <p class="hint">Tệp bạn mở được lưu trong trình duyệt này, kèm chú thích và ghi chú.</p>
+  <p class="hint">Tệp bạn mở được lưu trong trình duyệt này, kèm chú thích và ghi chú. Kéo tệp thả vào một danh sách để thêm.</p>
+  <div class="lchips" id="lchips" role="tablist" aria-label="Danh sách"></div>
+  <div class="lhead" id="lhead" hidden>
+    <div class="lhrow"><b id="lhName"></b><span id="lhProg" class="lhprog"></span><button id="lhMore" class="lhmore" aria-label="Tùy chọn danh sách" title="Đổi tên, đổi màu, xóa danh sách">⋯</button></div>
+    <div class="lbar"><i id="lhBar"></i></div>
+    <div class="tools"><button id="lhNext" class="primary" title="Mở tài liệu đầu tiên chưa đọc xong trong danh sách">Đọc tiếp</button><button id="lhAll" title="Mở mọi tài liệu trong danh sách thành các tab">Mở cả danh sách</button></div>
+  </div>
   <div class="tools">
     <input id="q" type="search" placeholder="Tìm theo tên, nội dung, ghi chú" aria-label="Tìm tệp" autocomplete="off">
     <select id="sort" aria-label="Sắp xếp"><option value="opened">Mới mở</option><option value="added">Mới thêm</option><option value="name">Tên A–Z</option></select>
@@ -636,6 +710,8 @@ body.tts-on #st{display:none}
   <div class="tools"><button id="installBtn" hidden title="Cài UPMD như một ứng dụng, đọc được khi không có mạng">Cài ứng dụng</button></div>
   <button id="closeLib">Đóng</button>
 </aside>
+
+<div id="lmenu" class="lmenu" hidden role="menu" aria-label="Danh sách"></div>
 
 <aside id="toc" class="side" aria-label="Mục lục và chú thích">
   <div class="dgrip" id="dgrip" title="Kéo để đổi độ rộng, bấm đúp để đặt lại" aria-hidden="true"></div>
@@ -735,6 +811,7 @@ body.tts-on #st{display:none}
       <button id="pasteBtn">Dán nội dung</button>
       <button id="installBtn2" hidden title="Cài UPMD như một ứng dụng, đọc được khi không có mạng">Cài ứng dụng</button>
       <textarea id="paste" placeholder="Dán Markdown vào đây" aria-label="Dán Markdown"></textarea>
+      <div class="homelists" id="homeLists" hidden></div>
       <p class="keys">Khi đang bôi đen: <kbd>1</kbd>–<kbd>4</kbd> highlight, <kbd>U</kbd> gạch chân, <kbd>N</kbd> ghi chú, <kbd>R</kbd> đọc từ đây.<br>
         Khi đọc: <kbd>Ctrl</kbd>+<kbd>F</kbd> tìm, <kbd>J</kbd>/<kbd>K</kbd> chuyển mục, <kbd>G</kbd> đi tới mục, <kbd>T</kbd> mục lục, <kbd>F</kbd> tập trung.<br>
         Nhấn <kbd>?</kbd> để xem tất cả phím tắt.</p>

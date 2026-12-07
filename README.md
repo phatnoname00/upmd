@@ -59,6 +59,8 @@ Không cần tài khoản. Không cần cài đặt. Không tải gì lên máy 
 | 🗃️ | **Mở cả thư mục, hiện đủ ảnh** | Bấm *Mở thư mục* hoặc kéo thư mục vào trang: ảnh dùng đường dẫn tương đối hiện đúng, link giữa các tệp `.md` bấm là mở. Chỉ lưu những ảnh tài liệu thật sự dùng. |
 | 📖 | **Tra từ nhanh** | Bôi đen rồi bấm *Tra* (phím `L`): từ điển, Google Dịch, Wikipedia, Google. |
 | 🗂️ | **Nhiều tab tài liệu** | Mở nhiều tệp cùng lúc như tab trình duyệt, mỗi tab nhớ chỗ đang đọc. `[` / `]` để chuyển tab. |
+| 🔖 | **Danh sách đọc** | Gom tài liệu thành danh sách (Ghim, Học kỳ 1, Đồ án…), kéo tệp thả vào danh sách, kéo để sắp thứ tự. *Đọc tiếp* mở tài liệu chưa đọc xong, *Mở cả danh sách* mở thành tab, có thanh tiến độ. Phím `B` để lưu tài liệu đang đọc. |
+| 📚 | **Thư viện cố định bên trái** | Trên màn hình rộng, thư viện gắn bên trái như mục lục bên phải, vừa chọn tệp vừa đọc. Có thể khóa kích thước trang để trang không bị co lại khi mở cột bên. |
 | 📲 | **Cài như ứng dụng** | Cài UPMD lên máy tính / điện thoại, mở được khi không có mạng; trên Windows có thể chuột phải tệp `.md` → *Mở bằng UPMD*. |
 | 🔤 | **Phông chữ & giãn dòng** | Có chân, không chân, phông dễ đọc (Atkinson Hyperlegible) hoặc đơn cách; 4 mức giãn dòng. |
 | 🧘 | **Chế độ tập trung** | Nhấn `F` để ẩn thanh công cụ, chỉ còn lại nội dung. |
