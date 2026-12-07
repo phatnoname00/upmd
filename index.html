@@ -561,6 +561,22 @@ body.tts-on #st{display:none}
 /* nút cài ứng dụng */
 .side .tools button[hidden]{display:none}
 
+/* nút gọn: hàng biểu tượng cuối thư viện + nút dạng viên thuốc ở màn hình đầu */
+.lfoot{display:flex; align-items:center; gap:.2rem; margin-top:.5rem; padding-top:.55rem; border-top:1px solid var(--line)}
+.lfoot .ib{display:inline-flex; align-items:center; justify-content:center; width:2.1rem; height:2.1rem; padding:0; border-radius:8px;
+  border-color:transparent; background:none; color:var(--muted)}
+.lfoot .ib:hover{color:var(--accent); background:var(--hover,rgba(127,127,127,.12))}
+.lfoot .ib[hidden]{display:none}
+.lfoot .sep{width:1px; height:1.2rem; background:var(--line); margin:0 .2rem}
+.lfoot .lclose{margin-left:auto; padding:.3rem .75rem; font-size:.85rem}
+.dacts{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.4rem}
+.dacts button{display:inline-flex; align-items:center; gap:.35rem; border-radius:999px; font-size:.88rem; padding:.36rem .8rem}
+.dacts .primary{font-size:.92rem; padding:.45rem 1.05rem}
+.dacts .pill{background:none; color:var(--muted)}
+.dacts .pill:hover{color:var(--ink)}
+.dacts .ic{width:16px; height:16px}
+.dacts button[hidden]{display:none}
+
 /* giọng đọc: tên giọng đang dùng + hướng dẫn cài giọng Việt */
 .ttnow{flex:1 1 100%; font-size:.78rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 .2rem}
 .ttnow:empty{display:none}
@@ -703,12 +719,17 @@ body.tts-on #st{display:none}
     <select id="sort" aria-label="Sắp xếp"><option value="opened">Mới mở</option><option value="added">Mới thêm</option><option value="name">Tên A–Z</option></select>
   </div>
   <ul id="list"></ul>
-  <div class="tools"><button id="libDir" title="Mở cả thư mục (tệp .md kèm ảnh)">Mở thư mục</button><button id="libUrl" title="Mở tệp Markdown từ link GitHub, GitLab hoặc link trực tiếp">Mở từ link</button></div>
   <input id="dirIn" type="file" webkitdirectory multiple hidden>
-  <div class="tools"><button id="bkOut" title="Tải về toàn bộ thư viện và chú thích (.json)">Sao lưu</button><button id="bkIn" title="Nhập lại từ tệp sao lưu">Khôi phục</button></div>
   <input id="bkfile" type="file" accept=".json,application/json" hidden>
-  <div class="tools"><button id="installBtn" hidden title="Cài UPMD như một ứng dụng, đọc được khi không có mạng">Cài ứng dụng</button></div>
-  <button id="closeLib">Đóng</button>
+  <div class="lfoot">
+    <button id="libDir" class="ib" title="Mở cả thư mục (tệp .md kèm ảnh)" aria-label="Mở thư mục"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+    <button id="libUrl" class="ib" title="Mở tệp Markdown từ link GitHub, GitLab hoặc link trực tiếp" aria-label="Mở từ link"><svg class="ic" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="bkOut" class="ib" title="Sao lưu: tải về toàn bộ thư viện, chú thích và danh sách (.json)" aria-label="Sao lưu"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></button>
+    <button id="bkIn" class="ib" title="Khôi phục: nhập lại từ tệp sao lưu" aria-label="Khôi phục"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></button>
+    <button id="installBtn" class="ib" hidden title="Cài UPMD như một ứng dụng, đọc được khi không có mạng" aria-label="Cài ứng dụng"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 7v6M9.5 10.5L12 13l2.5-2.5"/></svg></button>
+    <button id="closeLib" class="lclose">Đóng</button>
+  </div>
 </aside>
 
 <div id="lmenu" class="lmenu" hidden role="menu" aria-label="Danh sách"></div>
@@ -805,11 +826,13 @@ body.tts-on #st{display:none}
     <section id="drop">
       <h1>Xem tệp Markdown</h1>
       <p>Kéo tệp .md vào đây hoặc chọn từ máy. Nội dung tệp được đọc và lưu ngay trên trình duyệt, không tải lên máy chủ nào. Bôi đen chữ để highlight, gạch chân, ghi chú hoặc nghe đọc.</p>
-      <button class="primary" id="pick">Chọn tệp</button>
-      <button id="dirBtn" title="Chọn cả thư mục để hiện được ảnh trong tệp">Mở thư mục</button>
-      <button id="urlBtn">Mở từ link</button>
-      <button id="pasteBtn">Dán nội dung</button>
-      <button id="installBtn2" hidden title="Cài UPMD như một ứng dụng, đọc được khi không có mạng">Cài ứng dụng</button>
+      <div class="dacts">
+        <button class="primary" id="pick"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15h6"/></svg>Chọn tệp</button>
+        <button id="dirBtn" class="pill" title="Mở cả thư mục: tệp .md kèm ảnh"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Thư mục</button>
+        <button id="urlBtn" class="pill" title="Mở tệp Markdown từ link GitHub, GitLab hoặc link trực tiếp"><svg class="ic" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Từ link</button>
+        <button id="pasteBtn" class="pill" title="Dán nội dung Markdown"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>Dán</button>
+        <button id="installBtn2" class="pill" hidden title="Cài UPMD như một ứng dụng, đọc được khi không có mạng"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 7v6M9.5 10.5L12 13l2.5-2.5"/></svg>Cài</button>
+      </div>
       <textarea id="paste" placeholder="Dán Markdown vào đây" aria-label="Dán Markdown"></textarea>
       <div class="homelists" id="homeLists" hidden></div>
       <p class="keys">Khi đang bôi đen: <kbd>1</kbd>–<kbd>4</kbd> highlight, <kbd>U</kbd> gạch chân, <kbd>N</kbd> ghi chú, <kbd>R</kbd> đọc từ đây.<br>
@@ -825,6 +848,8 @@ body.tts-on #st{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

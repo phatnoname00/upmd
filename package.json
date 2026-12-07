@@ -1,0 +1,8 @@
+{
+  "name": "upmd",
+  "private": true,
+  "description": "Trình xem Markdown chạy hoàn toàn trên trình duyệt",
+  "scripts": {
+    "test": "node --test"
+  }
+}

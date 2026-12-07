@@ -6,8 +6,8 @@
    - Mọi thứ khác (tệp mở từ link, Google Drive, đăng nhập Google…) đi thẳng ra mạng, không lưu.
    Đổi VER khi cần xóa bộ nhớ đệm cũ.
    ===================================================================== */
-var VER = 'upmd-v2'; // v2: thư viện CDN tải kèm SRI (chế độ CORS), xóa bản lưu cũ
-var SHELL = ['./', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+var VER = 'upmd-v3'; // v3: tách mã thành js/core.js + js/render.js
+var SHELL = ['./', './js/core.js', './js/render.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js',

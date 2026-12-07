@@ -114,6 +114,25 @@ Dữ liệu của bạn thuộc về bạn.
 
 ---
 
+## ◈ Dành cho người phát triển
+
+Trang web tĩnh, không cần bước build. Mã nguồn gồm:
+
+| Tệp | Vai trò |
+|---|---|
+| `index.html` | Giao diện và toàn bộ CSS |
+| `js/core.js` | Logic thuần: băm nội dung, gập chữ không dấu, neo và gắn lại chú thích, đường dẫn, link GitHub, chọn giọng đọc |
+| `js/render.js` | Dựng Markdown: công thức, sơ đồ, chú thích cuối trang, khung chú ý, bộ lọc HTML |
+| `app.js` | Phần giao diện: thư viện, danh sách, chú thích, đọc thành tiếng, tìm kiếm, xuất tệp… |
+| `sw.js` | Service worker để mở được khi không có mạng |
+
+**Kiểm thử**
+
+- Phần logic thuần: `npm test` (hoặc `node --test`), cần Node 18 trở lên, không cài thêm gói nào.
+- Phần dựng Markdown: mở `tests/browser.html` bằng trình duyệt.
+
+---
+
 <div align="center">
 
 <br>

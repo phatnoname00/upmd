@@ -1,8 +1,8 @@
 /* =====================================================================
    app.js – Trình xem Markdown (upmd)
-   Toàn bộ logic: thư viện, chú thích, ghi chú giấy note, danh sách chú thích,
+   Phần giao diện: thư viện, chú thích, ghi chú giấy note, danh sách chú thích,
    đọc thành tiếng, nền sao, tùy chỉnh hiển thị, sao lưu/khôi phục.
-   Cần nạp SAU marked.min.js và purify.min.js (xem cuối index.html).
+   Cần nạp SAU marked, DOMPurify, highlight.js, js/core.js và js/render.js (xem cuối index.html).
    ===================================================================== */
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -17,6 +17,15 @@
   function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+  /* Các phần tách riêng: js/core.js (logic thuần, có kiểm thử) và js/render.js (dựng Markdown) */
+  var C=window.UPMD.core,R=window.UPMD.render;
+  var norm=C.norm,hash=C.hash,esc=C.esc,readMins=C.readMins,isImgFile=C.isImgFile,isMdFile=C.isMdFile,dayLabel=C.dayLabel,
+      fold=C.fold,foldMap=C.foldMap,slugify=C.slugify,anchor=C.anchor,noQ=C.noQ,fillAnchors=C.fillAnchors,
+      normPath=C.normPath,dirOf=C.dirOf,joinPath=C.joinPath,refsOf=C.refsOf,
+      rawUrl=C.rawUrl,blobOf=C.blobOf,hostOf=C.hostOf,nameOf=C.nameOf,isMdUrl=C.isMdUrl,
+      ttsLangOf=C.ttsLangOf,ttsChunk=C.ttsChunk,isLang=C.isLang,voiceScore=C.voiceScore,isNatural=C.isNatural,shortName=C.shortName;
+  var RV=R.RV,render=R.render,textWalker=R.textWalker,plainOf=R.plainOf,ensureAnchors=R.ensureAnchors,upgrade=R.upgrade;
 
   /* ---------- IndexedDB (v2: kho "prefs" cho ảnh nền; v3: kho "assets" cho ảnh đi kèm tệp mở từ thư mục) ---------- */
   var dbp=new Promise(function(res,rej){
@@ -41,20 +50,8 @@
   /* ---------- Thông báo, băm nội dung, tải tệp, sao chép ---------- */
   var toastT;
   function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},4500)}
-  function norm(s){return s.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')}
-  function hash(s){ // cyrb53 + độ dài: nhanh, đủ chính xác cho tệp văn bản
-    var h1=0xdeadbeef,h2=0x41c6ce57,i,c;
-    for(i=0;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
-    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
-    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
-    return (h2>>>0).toString(16)+(h1>>>0).toString(16)+'.'+s.length;
-  }
   function hOf(r){return r.h||(r.h=hash(norm(r.text)))}
-  function uniqueName(n){
-    var m=/^(.*?)(\.[^.]*)?$/.exec(n),b=m[1],e=m[2]||'',i=2;
-    while(records.some(function(x){return x.name===b+' ('+i+')'+e}))i++;
-    return b+' ('+i+')'+e;
-  }
+  function uniqueName(n){return C.uniqueName(n,records.map(function(x){return x.name}))}
   function stamp(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
   function downloadText(name,data,mime,okMsg){
     function ok(){toast(okMsg)}
@@ -75,7 +72,6 @@
   }
 
   /* ---------- Mở / đóng tài liệu ---------- */
-  function readMins(t){return Math.max(1,Math.round(t.split(/\s+/).length/200))}
   /* opt.h: tên mục (slug) cần nhảy tới thay vì khôi phục vị trí đọc cũ */
   function open(rec,opt){
     if(cur&&cur!==rec){clearTimeout(posT);savePos()} // chuyển tài liệu: lưu chỗ đang đọc của tài liệu cũ
@@ -127,206 +123,7 @@
     refind();
   }
 
-  /* Tô màu cú pháp MỘT lần khi mở tệp (không làm ở paint() để khỏi chạy lại mỗi lần thêm chú thích).
-     highlight.js chỉ bọc thêm <span>, không đổi nội dung chữ nên vị trí chú thích vẫn đúng. */
-  function highlightCode(html){
-    if(!window.hljs)return html;
-    var t=document.createElement('template');t.innerHTML=html;
-    t.content.querySelectorAll('pre code').forEach(function(c){
-      var m=/language-([\w+#-]+)/.exec(c.className);
-      if(!m||!hljs.getLanguage(m[1])||c.textContent.length>200000)return;
-      try{c.innerHTML=hljs.highlight(c.textContent,{language:m[1],ignoreIllegals:true}).value;c.classList.add('hljs')}catch(e){}
-    });
-    return t.innerHTML;
-  }
 
-  /* ---------- Dựng Markdown: công thức toán ($...$, $$...$$, \(...\), \[...\]) và sơ đồ mermaid ----------
-     Công thức và sơ đồ nằm trong phần tử có [data-noann]: phần chữ bên trong KHÔNG được tính vào
-     "toàn văn" dùng để định vị chú thích, nên việc vẽ chúng (bất đồng bộ) không làm lệch chú thích. */
-  /* Phiên bản cách dựng (đổi cách dựng => chữ hiển thị đổi => chú thích cũ cần gắn lại):
-     v1 = Markdown thường; v2 = + công thức, sơ đồ; v3 = + chú thích cuối trang, khung chú ý (> [!NOTE]);
-     v4 = bộ lọc HTML chặt hơn (bỏ <style>, <form>, nút bấm, thuộc tính style… giống cách GitHub hiển thị) */
-  var RV=4;
-  /* Chặn các thẻ có thể dùng để giả giao diện ứng dụng (ví dụ ô đăng nhập giả) hoặc đổi kiểu dáng cả trang.
-     DOMPurify vốn đã bỏ <script>, <iframe>, <object>, thuộc tính onclick…; đây là lớp chặn thêm. */
-  var SAN_STRICT={FORBID_TAGS:['style','form','button','textarea','select','option','dialog','link','meta','base'],FORBID_ATTR:['style','formaction']};
-  var fn=null; // chú thích cuối trang của lần dựng đang chạy
-  function fnId(id){return String(id).replace(/[^\w-]/g,function(c){return '_'+c.charCodeAt(0)})}
-  var FN_EXT=[{
-    name:'fnDef',level:'block',
-    start:function(s){var m=/^\[\^[^\]\s]+\]:/m.exec(s);return m?m.index:undefined},
-    tokenizer:function(s){
-      var m=/^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?:[ \t]{2,}|\t)[^\n]*)*)(?:\n+|$)/.exec(s);
-      if(!m)return;
-      var t={type:'fnDef',raw:m[0],id:m[1],text:m[2].replace(/\n[ \t]+/g,'\n').trim(),tokens:[]};
-      this.lexer.inline(t.text,t.tokens);
-      if(fn&&!fn.has[t.id]){fn.has[t.id]=true;fn.tok[t.id]=t.tokens}
-      return t;
-    },
-    renderer:function(t){if(fn&&fn.tok[t.id]===t.tokens)fn.defs[t.id]=this.parser.parseInline(t.tokens);return ''}
-  },{
-    name:'fnRef',level:'inline',
-    start:function(s){var i=s.indexOf('[^');return i<0?undefined:i},
-    tokenizer:function(s){var m=/^\[\^([^\]\s]+)\]/.exec(s);if(m)return {type:'fnRef',raw:m[0],id:m[1]}},
-    renderer:function(t){
-      if(!fn||!fn.has[t.id])return esc(t.raw); // không có định nghĩa: giữ nguyên chữ
-      var n=fn.order.indexOf(t.id);if(n<0){fn.order.push(t.id);n=fn.order.length-1}
-      var c=(fn.cnt[t.id]=(fn.cnt[t.id]||0)+1),s=fnId(t.id);
-      return '<sup class="fnref" data-noann><a href="#fn-'+s+'" id="fnref-'+s+(c>1?'-'+c:'')+'" aria-label="Chú thích '+(n+1)+'">'+(n+1)+'</a></sup>';
-    }
-  }];
-  function fnSection(){
-    var ids=fn.order.filter(function(id){return fn.defs[id]!=null});
-    if(!ids.length)return '';
-    return '<section class="footnotes"><hr><ol>'+ids.map(function(id){var s=fnId(id);
-      return '<li id="fn-'+s+'">'+fn.defs[id]+' <a href="#fnref-'+s+'" class="fnback" data-noann aria-label="Quay lại chỗ trích dẫn" title="Quay lại chỗ trích dẫn">↩</a></li>'}).join('')+'</ol></section>';
-  }
-  /* Khung chú ý kiểu GitHub: > [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION] */
-  var CALL={note:'Ghi chú',tip:'Mẹo',important:'Quan trọng',warning:'Cảnh báo',caution:'Thận trọng'};
-  function callouts(html){
-    if(html.indexOf('[!')<0)return html;
-    var t=document.createElement('template');t.innerHTML=html;
-    t.content.querySelectorAll('blockquote').forEach(function(bq){
-      var p=bq.firstElementChild;if(!p||p.tagName!=='P')return;
-      var n=p.firstChild;if(!n||n.nodeType!==3)return;
-      var m=/^\s*\[!(note|tip|important|warning|caution)\][ \t]*\n?/i.exec(n.nodeValue);if(!m)return;
-      n.nodeValue=n.nodeValue.slice(m[0].length);
-      if(n.nodeValue===''&&p.firstChild===n){n.remove();while(p.firstChild&&p.firstChild.nodeName==='BR')p.firstChild.remove()}
-      if(!p.textContent.trim()&&!p.querySelector('img'))p.remove();
-      var k=m[1].toLowerCase(),h=document.createElement('p');
-      bq.classList.add('callout','co-'+k);
-      h.className='co-t';h.setAttribute('data-noann','');h.textContent=CALL[k];
-      bq.insertBefore(h,bq.firstChild);
-    });
-    return t.innerHTML;
-  }
-  function makeMd(withFn){
-    var m=marked.Marked?new marked.Marked():marked;
-    m.use({gfm:true,breaks:false,extensions:MATH_EXT.concat(withFn?FN_EXT:[]),renderer:{code:MMD_CODE}});
-    return m;
-  }
-  var MATH_EXT=[{
-      name:'mathBlock',level:'block',
-      start:function(s){var m=/^(\$\$|\\\[)/m.exec(s);return m?m.index:undefined},
-      tokenizer:function(s){
-        var m=/^\$\$([\s\S]+?)\$\$[ \t]*(?:\n+|$)/.exec(s)||/^\\\[([\s\S]+?)\\\][ \t]*(?:\n+|$)/.exec(s);
-        if(m&&m[1].trim())return {type:'mathBlock',raw:m[0],text:m[1].trim()};
-      },
-      renderer:function(t){return '<div class="math math-d" data-noann data-d="1" data-tex="'+esc(t.text)+'">'+esc(t.text)+'</div>\n'}
-    },{
-      name:'mathInline',level:'inline',
-      start:function(s){var m=/(^|[^\\])(\$|\\\()/.exec(s);return m?m.index+m[1].length:undefined},
-      tokenizer:function(s){
-        var m=/^\$\$(?!\s)([^$]+?)\$\$/.exec(s),d=!!m;
-        if(!m)m=/^\$(?![\s$])((?:\\.|[^\\$\n])+?)(?<![\s\\])\$(?!\d)/.exec(s); // "$5 và $10" không bị coi là công thức
-        if(!m)m=/^\\\(([\s\S]+?)\\\)/.exec(s);
-        if(m)return {type:'mathInline',raw:m[0],text:m[1],d:d};
-      },
-      renderer:function(t){return '<span class="math'+(t.d?' math-d':'')+'" data-noann'+(t.d?' data-d="1"':'')+' data-tex="'+esc(t.text)+'">'+esc(t.text)+'</span>'}
-    }];
-  function MMD_CODE(code,lang){
-    if(code&&typeof code==='object'){lang=code.lang;code=code.text}
-    if(String(lang||'').trim().split(/\s/)[0].toLowerCase()==='mermaid')
-      return '<div class="mmd" data-noann><pre class="mmd-src">'+esc(code)+'</pre></div>\n';
-    return false;
-  }
-  var md2=makeMd(false),md3=makeMd(true);
-  /* Dựng theo đúng phiên bản ver (mặc định: mới nhất). Bản cũ chỉ dùng để tính lại vị trí chú thích cũ. */
-  function render(text,ver){
-    ver=ver||RV;
-    if(ver<=1)return DOMPurify.sanitize(marked.parse(text,{gfm:true,breaks:false}));
-    if(ver===2)return highlightCode(DOMPurify.sanitize(md2.parse(text)));
-    fn={has:{},tok:{},defs:{},order:[],cnt:{}};
-    var html;
-    try{html=md3.parse(text)+fnSection()}finally{fn=null}
-    return highlightCode(callouts(ver===3?DOMPurify.sanitize(html):DOMPurify.sanitize(html,SAN_STRICT)));
-  }
-  function textWalker(root){
-    return document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
-      var p=n.parentNode;return p&&p.closest&&p.closest('[data-noann]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
-  }
-  function plainOf(html){
-    var t=document.createElement('template');t.innerHTML=html;
-    var w=textWalker(t.content),n,o=[];while((n=w.nextNode()))o.push(n.nodeValue);return o.join('');
-  }
-
-  /* ---------- Neo chú thích: lưu đoạn trích + ngữ cảnh để gắn lại khi nội dung đổi ---------- */
-  var CTX=32;
-  function anchor(a,p){a.q=p.slice(a.s,a.e);a.pre=p.slice(Math.max(0,a.s-CTX),a.s);a.suf=p.slice(a.e,a.e+CTX)}
-  function noQ(a){return typeof a.q!=='string'}
-  function fillAnchors(rec,p){rec.anns.forEach(function(a){if(noQ(a))anchor(a,p)});rec.plen=p.length}
-  /* Bảo đảm mọi chú thích đã có neo, tính theo đúng cách dựng mà vị trí s/e đang dùng */
-  function ensureAnchors(rec){
-    if(rec.anns.some(noQ))fillAnchors(rec,plainOf(render(rec.text,rec.rv||1)));
-  }
-  function ctxScore(p,s,e,a){
-    var k=0,pre=a.pre||'',suf=a.suf||'';
-    while(k<pre.length&&s-1-k>=0&&p.charAt(s-1-k)===pre.charAt(pre.length-1-k))k++;
-    var j=0;while(j<suf.length&&e+j<p.length&&p.charAt(e+j)===suf.charAt(j))j++;
-    return k+j;
-  }
-  function normMap(s){ // gộp khoảng trắng + chữ thường, kèm bảng ánh xạ về vị trí gốc
-    var o=[],map=[],sp=false,i,c;
-    for(i=0;i<s.length;i++){c=s.charAt(i);
-      if(/\s/.test(c)){if(!sp&&o.length){o.push(' ');map.push(i)}sp=true;continue}
-      sp=false;o.push(c.toLowerCase().charAt(0));map.push(i)}
-    if(o[o.length-1]===' '){o.pop();map.pop()}
-    return {s:o.join(''),map:map};
-  }
-  /* Tìm vị trí mới của chú thích trong toàn văn p. hint = vị trí dự đoán (theo tỉ lệ vị trí cũ). */
-  function locate(a,p,np,hint){
-    var q=a.q,best=null,bs=-1e9,i,n;
-    if(!q||!q.trim())return null;
-    function pick(s,e,score){if(score>bs){bs=score;best={s:s,e:e}}}
-    function near(s){return 1-Math.min(1,Math.abs(s-hint)/(p.length+1))} // 0..1, càng gần càng cao
-    // 1) khớp chính xác, ưu tiên ngữ cảnh rồi tới khoảng cách
-    for(i=p.indexOf(q),n=0;i>=0&&n<2000;i=p.indexOf(q,i+1),n++)pick(i,i+q.length,ctxScore(p,i,i+q.length,a)+near(i));
-    if(best)return best;
-    // 2) bỏ qua khác biệt khoảng trắng / hoa thường
-    var nq=normMap(q).s;
-    if(nq.length>=3){
-      for(i=np.s.indexOf(nq),n=0;i>=0&&n<2000;i=np.s.indexOf(nq,i+1),n++){
-        var s=np.map[i],e=np.map[i+nq.length-1]+1;pick(s,e,ctxScore(p,s,e,a)+near(s))}
-      if(best)return best;
-    }
-    // 3) đoạn dài bị sửa ở giữa: khớp phần đầu + phần cuối, độ dài hợp lý
-    if(q.length>=12){
-      var k=Math.min(24,Math.floor(q.length/3)),head=q.slice(0,k),tail=q.slice(-k);
-      for(i=p.indexOf(head),n=0;i>=0&&n<500;i=p.indexOf(head,i+1),n++){
-        var lim=i+Math.round(q.length*1.6)+20,j=p.indexOf(tail,i+k);
-        if(j<0||j+k>lim)continue;
-        var len=j+k-i;if(len<q.length*.5)continue;
-        pick(i,j+k,near(i)-Math.abs(len-q.length)/q.length);
-      }
-      if(best)return best;
-    }
-    return null;
-  }
-  /* Gắn lại toàn bộ chú thích (kể cả những cái đang "bị lạc") vào toàn văn mới p */
-  function reanchor(rec,p){
-    var np=normMap(p),old=rec.plen||p.length,kept=[],lost=[],moved=0,back=0,lost0=(rec.lost||[]).length;
-    function one(a,wasLost){
-      var r=locate(a,p,np,a.s/old*p.length);
-      if(r){if(wasLost)back++;else if(r.s!==a.s||r.e!==a.e)moved++;a.s=r.s;a.e=r.e;anchor(a,p);kept.push(a)}
-      else lost.push(a);
-    }
-    rec.anns.forEach(function(a){one(a,false)});
-    (rec.lost||[]).forEach(function(a){one(a,true)});
-    rec.anns=kept;rec.lost=lost;rec.plen=p.length;
-    return {total:kept.length+lost.length,kept:kept.length,moved:moved,back:back,lost:lost.length,lostNew:Math.max(0,lost.length-lost0)};
-  }
-  /* Đưa bản ghi về cách dựng hiện tại; trả về kết quả gắn lại (nếu có) */
-  function upgrade(rec,p){
-    var res=null;
-    rec.anns=rec.anns||[];
-    if((rec.rv||1)<RV&&(rec.anns.length||(rec.lost||[]).length)){
-      var op=plainOf(render(rec.text,rec.rv||1));fillAnchors(rec,op); // vị trí cũ tính theo cách dựng cũ
-      if(op!==p)rec.reanchor=true;
-    }else if(rec.anns.some(noQ))fillAnchors(rec,p);
-    if(rec.reanchor){res=reanchor(rec,p);delete rec.reanchor}
-    rec.rv=RV;rec.plen=p.length;
-    return res;
-  }
 
   /* ---------- Vẽ công thức (KaTeX) và sơ đồ (Mermaid): chỉ tải thư viện khi tài liệu cần ---------- */
   var KJS='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js',KCSS='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css';
@@ -509,8 +306,6 @@
     tx('readwrite',function(s){return s.put(rec)}).catch(function(){});
   }
   function relOf(f){return String(f.relPath||f.webkitRelativePath||f.name).replace(/\\/g,'/')}
-  function isImgFile(f){return /^image\//.test(f.type)||/\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i.test(f.name)}
-  function isMdFile(f){return /\.(md|markdown|mdx|txt)$/i.test(f.name)||/^text\/(markdown|x-markdown)/.test(f.type)}
   function openFiles(files){
     files=Array.prototype.slice.call(files);
     var imgs=files.filter(isImgFile);
@@ -523,29 +318,6 @@
   /* ---------- Mở cả thư mục (hoặc nhiều tệp kèm ảnh) ----------
      Mỗi lần mở là một "gói" (bundle). Chỉ lưu những ảnh mà các tệp .md thật sự dùng tới,
      để ảnh dùng đường dẫn tương đối (./img/a.png) vẫn hiện được. */
-  function normPath(p){
-    var out=[];
-    String(p).split('/').forEach(function(s){
-      if(!s||s==='.')return;
-      if(s==='..'){out.pop();return}
-      try{s=decodeURIComponent(s)}catch(e){}
-      out.push(s);
-    });
-    return out.join('/');
-  }
-  function dirOf(p){var a=String(p||'').split('/');a.pop();return a.join('/')}
-  function isRelRef(v){return !!v&&!/^([a-z][a-z0-9+.\-]*:|\/\/|#)/i.test(v)}
-  function joinPath(dir,rel){
-    rel=String(rel).split(/[?#]/)[0];
-    if(!isRelRef(rel)||!rel)return null;
-    if(rel.charAt(0)==='/')return normPath((dir.split('/')[0]||'')+rel); // "/img/a.png": tính từ thư mục gốc đã mở
-    return normPath((dir?dir+'/':'')+rel);
-  }
-  function refsOf(t){
-    var out=[],m,re=[/!\[[^\]]*\]\(\s*<?([^)\s>]+)>?/g,/<img\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi,/^[ \t]*\[[^\]]+\]:[ \t]*<?(\S+?)>?(?:[ \t]|$)/gm];
-    re.forEach(function(r){while((m=r.exec(t)))if(isRelRef(m[1]))out.push(m[1])});
-    return out;
-  }
   function openBundle(files){
     var mds=files.filter(isMdFile),imgs=files.filter(isImgFile);
     if(!mds.length){toast('Không có tệp Markdown nào trong những gì bạn vừa chọn');return}
@@ -695,15 +467,7 @@
   /* ---------- Tra từ nhanh: mở từ điển / dịch / Wikipedia / Google ở tab mới ----------
      Chỉ gửi đoạn chữ đang bôi đen, và chỉ khi người dùng bấm chọn một trang. */
   function selText(){return (pend?plain.slice(pend.s,pend.e):String(getSelection())).replace(/\s+/g,' ').trim().slice(0,300)}
-  function lookupLinks(q){
-    var e=encodeURIComponent(q),vi=ttsVI.test(q)||ttsDocLang==='vi'&&!/^[\x00-\x7f]+$/.test(q),word=q.split(' ').length<=3;
-    var out=[];
-    if(word)out.push(['Từ điển',/^[a-z' -]+$/i.test(q)&&!vi?'https://dictionary.cambridge.org/dictionary/english-vietnamese/'+encodeURIComponent(q.toLowerCase()):'https://vi.wiktionary.org/wiki/'+e,'Tra nghĩa từ']);
-    out.push(['Dịch','https://translate.google.com/?sl=auto&tl='+(vi?'en':'vi')+'&op=translate&text='+e,vi?'Dịch sang tiếng Anh':'Dịch sang tiếng Việt']);
-    out.push(['Wikipedia','https://'+(vi||!/^[\x00-\x7f]+$/.test(q)?'vi':'en')+'.wikipedia.org/w/index.php?search='+e,'Tìm trên Wikipedia']);
-    out.push(['Google','https://www.google.com/search?q='+e,'Tìm trên Google']);
-    return out;
-  }
+  function lookupLinks(q){return C.lookupLinks(q,ttsDocLang)}
   function showLookup(rect){
     var q=selText();if(!q){hideTb();return}
     var keep=pend;tb.innerHTML='';
@@ -910,17 +674,6 @@
 
   /* ---------- Thư viện ---------- */
   function fmtDate(t){try{return new Date(t).toLocaleDateString('vi-VN')}catch(e){return ''}}
-  function dayLabel(t){
-    var d=new Date(t),n=new Date();d.setHours(0,0,0,0);n.setHours(0,0,0,0);
-    var diff=Math.round((n-d)/864e5);
-    if(diff<=0)return 'Hôm nay'; if(diff===1)return 'Hôm qua'; if(diff<=7)return '7 ngày qua'; if(diff<=30)return '30 ngày qua';
-    return 'Tháng '+(d.getMonth()+1)+'/'+d.getFullYear();
-  }
-  function fold(s){ // bỏ dấu, hạ chữ thường, giữ nguyên độ dài
-    s=s.normalize('NFC');var o='',i,c;
-    for(i=0;i<s.length;i++){c=s.charAt(i);o+=(c==='đ'||c==='Đ')?'d':c.normalize('NFD').charAt(0).toLowerCase()}
-    return o;
-  }
   var fc=new WeakMap(),query='',sortBy=lsGet('md-sort')||'opened';
   function folded(r){var c=fc.get(r);
     if(!c||c.t!==r.text){c={t:r.text,n:fold(r.name),f:fold(r.text),raw:r.text.normalize('NFC')};fc.set(r,c)}return c}
@@ -1516,12 +1269,6 @@
     var m=maxScroll(),f=m>0?Math.min(1,Math.max(0,scrollY/m)):0;
     $('prog').style.width=(cur&&!showSource?f*100:0)+'%';return f;
   }
-  /* Tên mục dạng không dấu (dùng làm id và trong link): "Cài đặt nhanh" -> "cai-dat-nhanh" */
-  function slugify(t,used){
-    var s=foldMap(t).s.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'muc',b=s,i=2;
-    while(used[s])s=b+'-'+(i++);
-    used[s]=1;return s;
-  }
   var headIdx=-1;
   function headLevelBase(){return Math.min.apply(null,heads.map(function(h){return +h.tagName.charAt(1)}))}
   function goHead(h,smooth){
@@ -1740,7 +1487,6 @@
   });
 
   /* ---------- Đọc thành tiếng (Web Speech API) ---------- */
-  var ttsVI=/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệịỉọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
   function ttsSupported(){return 'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window}
   /* Thứ tự đọc: tiêu đề, đoạn, mục danh sách, trích dẫn, dòng bảng. Bỏ qua code. */
   function ttsBlocks(){
@@ -1762,20 +1508,6 @@
       :c.textContent;
     return t.replace(/\s+/g,' ').trim();
   }
-  /* Cắt câu dài thành đoạn <= ~180 ký tự để trình duyệt không ngắt giữa chừng */
-  function ttsChunk(t){
-    var parts=t.replace(/([.!?…;:])\s+/g,'$1\u0001').split('\u0001'),out=[],buf='';
-    parts.forEach(function(x){
-      while(x.length>200){
-        var j=x.lastIndexOf(' ',200); if(j<50)j=200;
-        if(buf){out.push(buf);buf=''}
-        out.push(x.slice(0,j)); x=x.slice(j).trim();
-      }
-      if(buf&&(buf+' '+x).length>180){out.push(buf);buf=x}else buf=buf?buf+' '+x:x;
-    });
-    if(buf)out.push(buf);
-    return out.map(function(s){return s.trim()}).filter(Boolean);
-  }
   function ttsMark(el){
     doc.querySelectorAll('.speaking').forEach(function(x){x.classList.remove('speaking')});
     if(el)el.classList.add('speaking');
@@ -1791,31 +1523,7 @@
      2) Ngôn ngữ đọc xét theo CẢ tài liệu: tài liệu tiếng Việt thì câu không dấu vẫn đọc giọng Việt,
         chỉ câu rõ ràng là tiếng Anh mới chuyển sang giọng Anh. */
   var ttsDocLang='vi',ttsBad={},ttsWarned=false;
-  var EN_WORDS=/\b(the|and|is|are|of|to|with|for|this|that|you|your|it|in|on|be|can|will|not|or|from|by|an|as|at|we|use|using)\b/gi;
-  function ttsLangOf(text){ // 'vi' hoặc 'en' cho cả tài liệu
-    var w=text.slice(0,20000).split(/\s+/).filter(function(x){return /[a-zà-ỹđ]/i.test(x)});
-    if(!w.length)return 'vi';
-    var vi=w.filter(function(x){return ttsVI.test(x)}).length;
-    return vi/w.length>0.12?'vi':'en';
-  }
-  function ttsLangFor(txt){ // ngôn ngữ cho một đoạn đọc
-    if(ttsVI.test(txt))return 'vi';
-    if(ttsDocLang!=='vi')return 'en';
-    var words=txt.split(/\s+/).length,en=(txt.match(EN_WORDS)||[]).length;
-    return words>=4&&en/words>0.2?'en':'vi'; // câu không dấu trong tài liệu Việt: chỉ coi là tiếng Anh khi có nhiều từ tiếng Anh
-  }
-  function isLang(v,l){return String(v.lang||'').toLowerCase().replace('_','-').indexOf(l)===0}
-  function voiceScore(v){
-    var n=v.name||'',s=10;
-    if(/natural|neural|online|enhanced|premium|nâng cao|wavenet/i.test(n))s+=50;
-    if(/hoaimy|hoài my|namminh|nam minh/i.test(n))s+=20;
-    if(/\blinh\b/i.test(n))s+=15;
-    if(/google/i.test(n))s+=12;
-    if(/microsoft an\b|\ban -/i.test(n))s-=3; // giọng cũ của Windows, nghe như máy
-    if(v.localService===false)s+=2;
-    return s;
-  }
-  function isNatural(v){return /natural|neural|online|enhanced|premium|nâng cao|wavenet/i.test(v.name||'')}
+  function ttsLangFor(txt){return C.ttsLangFor(txt,ttsDocLang)} // ngôn ngữ cho một đoạn đọc
   function bestVoice(l,skipBad){
     var best=null,bs=-1;
     speechSynthesis.getVoices().forEach(function(v){
@@ -1829,9 +1537,6 @@
     var vs=speechSynthesis.getVoices(),pick=$('ttVoice').value,i;
     if(pick&&!ttsBad[pick]){for(i=0;i<vs.length;i++)if(vs[i].voiceURI===pick)return vs[i]}
     return bestVoice(ttsLangFor(text),true);
-  }
-  function shortName(v){
-    return (v.name||'').replace(/^Microsoft\s+/i,'').replace(/\s*-\s*(Vietnamese|English).*$/i,'').replace(/\s*\((Vietnam|Viet Nam)\)/i,'').trim()||v.name;
   }
   /* Hiện giọng đang đọc trên thanh đọc; cảnh báo khi đọc tiếng Việt bằng giọng nước ngoài */
   function ttsShowVoice(v,lang){
@@ -1939,16 +1644,7 @@
   }
 
   /* ---- Hướng dẫn cài giọng tiếng Việt theo thiết bị đang dùng ---- */
-  function platform(){
-    var ua=navigator.userAgent||'',touchMac=/Macintosh/.test(ua)&&navigator.maxTouchPoints>1;
-    if(/iPhone|iPad|iPod/.test(ua)||touchMac)return 'ios';
-    if(/Android/i.test(ua))return 'android';
-    var edge=/Edg\//.test(ua);
-    if(/Windows/i.test(ua))return edge?'win-edge':'win';
-    if(/Macintosh/.test(ua))return edge?'mac-edge':'mac';
-    if(/CrOS/.test(ua))return 'chromeos';
-    return edge?'linux-edge':'linux';
-  }
+  function platform(){return C.platform(navigator.userAgent,navigator.maxTouchPoints||0)}
   var GUIDE={
     'win-edge':['Bạn đang dùng Microsoft Edge trên Windows','<li>Edge có sẵn giọng AI rất tự nhiên: <b>Microsoft HoaiMy Online (Natural)</b> (nữ) và <b>NamMinh Online (Natural)</b> (nam). Hãy chọn một giọng này ở ô "Giọng".</li><li>Hai giọng này <b>cần có mạng</b>. Nếu danh sách chưa có, hãy kiểm tra mạng rồi tải lại trang.</li><li>Muốn đọc khi không có mạng: Cài đặt Windows → <b>Thời gian và ngôn ngữ → Giọng nói → Quản lý giọng nói → Thêm giọng nói → Tiếng Việt</b>, rồi khởi động lại Edge.</li>'],
     'win':['Bạn đang dùng Windows','<li><b>Cách tốt nhất:</b> mở UPMD bằng trình duyệt <b>Microsoft Edge</b>. Edge có giọng AI tự nhiên <b>HoaiMy</b> và <b>NamMinh</b> (cần mạng), Chrome và Firefox không có hai giọng này.</li><li>Hoặc cài giọng tiếng Việt cho Windows: Cài đặt → <b>Thời gian và ngôn ngữ → Giọng nói → Quản lý giọng nói → Thêm giọng nói → Tiếng Việt</b>. Sau đó đóng hẳn rồi mở lại trình duyệt.</li>'],
@@ -1992,17 +1688,6 @@
   var findEl=$('find'),fq=$('fq'),fcEl=$('fc'),FMAX=5000;
   var hasHL=!!(window.CSS&&CSS.highlights&&window.Highlight);
   var fIdx=null,fHits=[],fCur=-1,fT;
-  /* Gập chữ về dạng không dấu, đồng thời giữ bảng ánh xạ vị trí về chuỗi gốc
-     (xử lý được cả văn bản dạng NFD, nơi dấu là ký tự riêng). */
-  function foldMap(s){
-    var o=[],map=[],i,c,cc;
-    for(i=0;i<s.length;i++){
-      cc=s.charCodeAt(i); if(cc>=0x300&&cc<=0x36f)continue;
-      c=s.charAt(i);
-      o.push(c==='đ'||c==='Đ'?'d':c.normalize('NFD').charAt(0).toLowerCase().charAt(0)); map.push(i);
-    }
-    return {s:o.join(''),map:map};
-  }
   function findIndex(){
     var w=showSource?document.createTreeWalker(src,NodeFilter.SHOW_TEXT):textWalker(doc),n,nodes=[],starts=[],parts=[],pos=0;
     while((n=w.nextNode())){
@@ -2076,7 +1761,6 @@
 
   /* ---------- Xuất tài liệu: HTML / Markdown / In ---------- */
   var exEl=$('ex');
-  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function closeEx(){exEl.hidden=true;$('exBtn').setAttribute('aria-expanded','false')}
   $('exBtn').addEventListener('click',function(e){
     e.stopPropagation();var o=exEl.hidden;exEl.hidden=!o;this.setAttribute('aria-expanded',String(o));
@@ -2292,26 +1976,6 @@
 
   /* ---------- Mở tệp từ link (GitHub, GitLab, Gist, link trực tiếp) ---------- */
   var urlDlg=$('urlDlg'),urlIn=$('urlIn'),urlErr=$('urlErr'),urlBusy=false;
-  /* Đổi link trang xem sang link tệp gốc (raw) để tải được nội dung */
-  function rawUrl(u){
-    var m;
-    if((m=/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/([^?#]+)/i.exec(u)))return 'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3];
-    if((m=/^https?:\/\/github\.com\/([^\/]+)\/([^\/?#]+?)(?:\.git)?\/?(?:[?#].*)?$/i.exec(u)))return 'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/HEAD/README.md';
-    if((m=/^(https?:\/\/gitlab\.com\/.+?)\/-\/blob\/([^?#]+)/i.exec(u)))return m[1]+'/-/raw/'+m[2];
-    if((m=/^https?:\/\/gist\.github\.com\/([^\/]+)\/([0-9a-f]+)\/?(?:[?#].*)?$/i.exec(u)))return 'https://gist.githubusercontent.com/'+m[1]+'/'+m[2]+'/raw';
-    return u;
-  }
-  /* Ngược lại: link raw của GitHub -> trang xem trên GitHub (dùng cho link không phải .md) */
-  function blobOf(u){
-    var m=/^https:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(.+)$/.exec(u);
-    return m?'https://github.com/'+m[1]+'/'+m[2]+'/blob/'+m[3]:u;
-  }
-  function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}}
-  function nameOf(u){
-    try{var p=new URL(u).pathname.split('/').filter(Boolean),n=decodeURIComponent(p[p.length-1]||'');
-      if(/^(raw|HEAD)$/i.test(n)||!n)n=(p[1]||hostOf(u))+'.md';return n}catch(e){return 'tai-lieu.md'}
-  }
-  function isMdUrl(u){return /\.(md|markdown|mdx)$/i.test(u.split(/[?#]/)[0])}
   /* Ảnh / link tương đối trong tệp mở từ link: tính lại theo link gốc */
   function resolveRel(html,base){
     if(!base)return html;
