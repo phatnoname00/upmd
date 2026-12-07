@@ -93,7 +93,7 @@ Dữ liệu của bạn thuộc về bạn.
 - Tệp Markdown được xử lý **hoàn toàn trên trình duyệt**.
 - Thư viện và chú thích chỉ lưu **cục bộ trên thiết bị** đang dùng.
 - Không đăng ký, không theo dõi nội dung bạn đọc.
-- Phông chữ và thư viện hiển thị được tải từ **Google Fonts**, **cdnjs** và **jsDelivr**: các dịch vụ này thấy địa chỉ IP của bạn (giống khi vào mọi trang web), nhưng không thấy nội dung tệp.
+- Phông chữ và thư viện hiển thị **lưu kèm ứng dụng**: không gọi tới Google Fonts hay CDN nào.
 - Ảnh chèn từ web trong tài liệu (`![](https://...)`) được tải trực tiếp từ trang chứa ảnh.
 
 > ℹ️ Vì dữ liệu lưu trong trình duyệt, hãy giữ bản gốc của tệp `.md` để không mất nội dung nếu bạn xóa dữ liệu trình duyệt. Muốn chuyển thư viện sang máy khác, dùng nút **Sao lưu / Khôi phục** trong Thư viện.
@@ -125,6 +125,7 @@ Trang web tĩnh, không cần bước build. Mã nguồn gồm:
 | `js/render.js` | Dựng Markdown: công thức, sơ đồ, chú thích cuối trang, khung chú ý, bộ lọc HTML |
 | `app.js` | Phần giao diện: thư viện, danh sách, chú thích, đọc thành tiếng, tìm kiếm, xuất tệp… |
 | `sw.js` | Service worker để mở được khi không có mạng |
+| `vendor/`, `fonts/` | Thư viện (marked, DOMPurify, highlight.js, KaTeX, Mermaid) và phông chữ lưu kèm, xem `vendor/README.md` |
 
 **Kiểm thử**
 
