@@ -804,7 +804,7 @@ body.tts-on #st{display:none}
     <div class="grip l" data-s="l" title="Kéo để đổi độ rộng, bấm đúp để đặt lại"><i></i></div><div class="grip r" data-s="r" title="Kéo để đổi độ rộng, bấm đúp để đặt lại"><i></i></div>
     <section id="drop">
       <h1>Xem tệp Markdown</h1>
-      <p>Kéo tệp .md vào đây hoặc chọn từ máy. Tệp được đọc và lưu ngay trên trình duyệt, không tải lên đâu cả. Bôi đen chữ để highlight, gạch chân, ghi chú hoặc nghe đọc.</p>
+      <p>Kéo tệp .md vào đây hoặc chọn từ máy. Nội dung tệp được đọc và lưu ngay trên trình duyệt, không tải lên máy chủ nào. Bôi đen chữ để highlight, gạch chân, ghi chú hoặc nghe đọc.</p>
       <button class="primary" id="pick">Chọn tệp</button>
       <button id="dirBtn" title="Chọn cả thư mục để hiện được ảnh trong tệp">Mở thư mục</button>
       <button id="urlBtn">Mở từ link</button>
@@ -821,9 +821,10 @@ body.tts-on #st{display:none}
   </div>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<!-- integrity (SRI): trình duyệt chỉ chạy tệp nếu nội dung khớp đúng mã băm, chống tệp trên CDN bị tráo -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="app.js"></script>
 </body>
 </html>

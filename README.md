@@ -11,7 +11,7 @@
 <br>
 
 [![Truy cập](https://img.shields.io/badge/TRUY_CẬP-upmd.vercel.app-111111?style=for-the-badge&logo=vercel&logoColor=white)](https://upmd.vercel.app/)
-[![Riêng tư](https://img.shields.io/badge/RIÊNG_TƯ-100%25_Local-C9A24B?style=for-the-badge)](https://upmd.vercel.app/)
+[![Riêng tư](https://img.shields.io/badge/RIÊNG_TƯ-Không_máy_chủ-C9A24B?style=for-the-badge)](https://upmd.vercel.app/)
 [![Markdown](https://img.shields.io/badge/ĐỊNH_DẠNG-.md-111111?style=for-the-badge&logo=markdown&logoColor=white)](https://upmd.vercel.app/)
 
 <br>
@@ -28,7 +28,7 @@
 
 **UPMD** là một không gian đọc Markdown được chăm chút từng chi tiết. Bạn chỉ cần kéo thả một tệp `.md`, mọi thứ còn lại đã sẵn sàng: bố cục sạch sẽ, chữ rõ ràng, và công cụ đánh dấu ngay trên trang.
 
-Không cần tài khoản. Không cần cài đặt. Không tải gì lên máy chủ.
+Không cần tài khoản. Không cần cài đặt. Nội dung tệp của bạn không bao giờ được tải lên máy chủ.
 
 > 🔗 Dùng ngay tại **[upmd.vercel.app](https://upmd.vercel.app/)**
 
@@ -65,7 +65,8 @@ Không cần tài khoản. Không cần cài đặt. Không tải gì lên máy 
 | 🔤 | **Phông chữ & giãn dòng** | Có chân, không chân, phông dễ đọc (Atkinson Hyperlegible) hoặc đơn cách; 4 mức giãn dòng. |
 | 🧘 | **Chế độ tập trung** | Nhấn `F` để ẩn thanh công cụ, chỉ còn lại nội dung. |
 | ⌨️ | **Bảng phím tắt** | Nhấn `?` để xem toàn bộ phím tắt. |
-| 🔒 | **Riêng tư tuyệt đối** | Tệp được đọc và lưu ngay trên trình duyệt, **không tải lên đâu cả**. |
+| 🔒 | **Riêng tư** | Nội dung tệp được đọc và lưu ngay trên trình duyệt, **không tải lên máy chủ nào**. Không đăng ký, không theo dõi. |
+| 🛡️ | **An toàn** | Nội dung tài liệu được lọc trước khi hiển thị (chặn mã độc, form giả); thư viện ngoài được kiểm tra toàn vẹn (SRI); trang có chính sách bảo mật nội dung (CSP). |
 
 ---
 
@@ -92,6 +93,8 @@ Dữ liệu của bạn thuộc về bạn.
 - Tệp Markdown được xử lý **hoàn toàn trên trình duyệt**.
 - Thư viện và chú thích chỉ lưu **cục bộ trên thiết bị** đang dùng.
 - Không đăng ký, không theo dõi nội dung bạn đọc.
+- Phông chữ và thư viện hiển thị được tải từ **Google Fonts**, **cdnjs** và **jsDelivr**: các dịch vụ này thấy địa chỉ IP của bạn (giống khi vào mọi trang web), nhưng không thấy nội dung tệp.
+- Ảnh chèn từ web trong tài liệu (`![](https://...)`) được tải trực tiếp từ trang chứa ảnh.
 
 > ℹ️ Vì dữ liệu lưu trong trình duyệt, hãy giữ bản gốc của tệp `.md` để không mất nội dung nếu bạn xóa dữ liệu trình duyệt. Muốn chuyển thư viện sang máy khác, dùng nút **Sao lưu / Khôi phục** trong Thư viện.
 

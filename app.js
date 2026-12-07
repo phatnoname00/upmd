@@ -144,8 +144,12 @@
      Công thức và sơ đồ nằm trong phần tử có [data-noann]: phần chữ bên trong KHÔNG được tính vào
      "toàn văn" dùng để định vị chú thích, nên việc vẽ chúng (bất đồng bộ) không làm lệch chú thích. */
   /* Phiên bản cách dựng (đổi cách dựng => chữ hiển thị đổi => chú thích cũ cần gắn lại):
-     v1 = Markdown thường; v2 = + công thức, sơ đồ; v3 = + chú thích cuối trang, khung chú ý (> [!NOTE]) */
-  var RV=3;
+     v1 = Markdown thường; v2 = + công thức, sơ đồ; v3 = + chú thích cuối trang, khung chú ý (> [!NOTE]);
+     v4 = bộ lọc HTML chặt hơn (bỏ <style>, <form>, nút bấm, thuộc tính style… giống cách GitHub hiển thị) */
+  var RV=4;
+  /* Chặn các thẻ có thể dùng để giả giao diện ứng dụng (ví dụ ô đăng nhập giả) hoặc đổi kiểu dáng cả trang.
+     DOMPurify vốn đã bỏ <script>, <iframe>, <object>, thuộc tính onclick…; đây là lớp chặn thêm. */
+  var SAN_STRICT={FORBID_TAGS:['style','form','button','textarea','select','option','dialog','link','meta','base'],FORBID_ATTR:['style','formaction']};
   var fn=null; // chú thích cuối trang của lần dựng đang chạy
   function fnId(id){return String(id).replace(/[^\w-]/g,function(c){return '_'+c.charCodeAt(0)})}
   var FN_EXT=[{
@@ -235,7 +239,7 @@
     fn={has:{},tok:{},defs:{},order:[],cnt:{}};
     var html;
     try{html=md3.parse(text)+fnSection()}finally{fn=null}
-    return highlightCode(callouts(DOMPurify.sanitize(html)));
+    return highlightCode(callouts(ver===3?DOMPurify.sanitize(html):DOMPurify.sanitize(html,SAN_STRICT)));
   }
   function textWalker(root){
     return document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
@@ -327,13 +331,25 @@
   /* ---------- Vẽ công thức (KaTeX) và sơ đồ (Mermaid): chỉ tải thư viện khi tài liệu cần ---------- */
   var KJS='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js',KCSS='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css';
   var MJS='https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+  /* Mã băm SRI của thư viện tải từ CDN: nội dung không khớp thì trình duyệt từ chối chạy.
+     Khi nâng phiên bản thư viện phải tính lại mã (sha384, dạng base64). */
+  var SRI={};
+  SRI[KJS]='sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8';
+  SRI[KCSS]='sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV';
+  SRI[MJS]='sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr';
   var libs={},mathCache=new Map(),mmdCache=new Map(),mmdN=0,mmdQ=Promise.resolve(),mmdTheme=null;
   function loadScript(u){
     if(!libs[u])libs[u]=new Promise(function(res,rej){var s=document.createElement('script');s.src=u;s.async=true;
+      if(SRI[u]){s.integrity=SRI[u];s.crossOrigin='anonymous'}s.referrerPolicy='no-referrer';
       s.onload=res;s.onerror=function(){delete libs[u];s.remove();rej()};document.head.appendChild(s)});
     return libs[u];
   }
-  function loadCss(u){if(document.querySelector('link[href="'+u+'"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)}
+  function loadCss(u){
+    if(document.querySelector('link[href="'+u+'"]'))return;
+    var l=document.createElement('link');l.rel='stylesheet';
+    if(SRI[u]){l.integrity=SRI[u];l.crossOrigin='anonymous'}l.referrerPolicy='no-referrer';
+    l.href=u;document.head.appendChild(l);
+  }
   function fillMath(){
     var els=doc.querySelectorAll('.math');if(!els.length)return;
     if(!window.katex){loadCss(KCSS);loadScript(KJS).then(function(){if(cur)fillMath()},function(){toast('Không tải được thư viện công thức toán, hãy kiểm tra mạng')});return}

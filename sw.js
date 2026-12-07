@@ -6,7 +6,7 @@
    - Mọi thứ khác (tệp mở từ link, Google Drive, đăng nhập Google…) đi thẳng ra mạng, không lưu.
    Đổi VER khi cần xóa bộ nhớ đệm cũ.
    ===================================================================== */
-var VER = 'upmd-v1';
+var VER = 'upmd-v2'; // v2: thư viện CDN tải kèm SRI (chế độ CORS), xóa bản lưu cũ
 var SHELL = ['./', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js',
@@ -29,7 +29,8 @@ self.addEventListener('activate', function (e) {
 });
 
 function putCache(req, res) {
-  if (res && (res.ok || res.type === 'opaque') && !res.redirected) {
+  // chỉ lưu phản hồi đọc được (không lưu phản hồi "opaque": không kiểm tra SRI được)
+  if (res && res.ok && !res.redirected) {
     var copy = res.clone();
     caches.open(VER).then(function (c) { c.put(req, copy); });
   }
